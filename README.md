@@ -5,6 +5,8 @@ el modelo de lenguaje, los embeddings y el índice viven en tu ordenador. Cada r
 cita el archivo y la página exacta de la que sale, y si el manual no contiene la respuesta
 lo dice en lugar de inventarla.
 
+![Chat respondiendo sobre un código de error de una caldera, con las páginas del manual citadas debajo de cada respuesta](docs/captura_chat.png)
+
 > *English summary:* a fully local Retrieval-Augmented Generation assistant for Spanish
 > technical manuals (PDF). LlamaIndex + Ollama (`qwen2.5:3b`) + multilingual E5 embeddings,
 > hybrid semantic + BM25 retrieval, incremental per-file indexing, page-level citations,

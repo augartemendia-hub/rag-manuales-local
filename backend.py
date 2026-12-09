@@ -32,6 +32,7 @@ from pydantic import BaseModel
 
 from llama_index.core import (
     PromptTemplate,
+    QueryBundle,
     Settings,
     SimpleDirectoryReader,
     StorageContext,
@@ -139,7 +140,9 @@ CONDENSAR_PROMPT = (
     "sobre un manual, y un nuevo mensaje del usuario.\n"
     "Reescribe el nuevo mensaje como UNA pregunta completa e independiente en castellano, "
     "incluyendo los datos de la conversación que necesite (aparato, código de error, "
-    "pieza, etc.). Si el nuevo mensaje ya se entiende solo, devuélvelo igual.\n"
+    "pieza, etc.). Conserva las palabras y el sujeto del usuario: si dice que algo "
+    "'se ha quedado bloqueado' habla del aparato, no de una pieza. Solo añade lo que falte. "
+    "Si el nuevo mensaje ya se entiende solo, devuélvelo igual.\n"
     "Escribe SOLO la pregunta reescrita, sin explicaciones.\n\n"
     "CONVERSACIÓN:\n{historial}\n\n"
     "NUEVO MENSAJE: {pregunta}\n"
@@ -503,7 +506,16 @@ def chat(datos: Pregunta) -> Respuesta:
 
     try:
         completa = condensar_pregunta(texto, datos.historial)
-        resultado = motor.query(ampliar_busqueda(completa))
+        if completa == texto:
+            busqueda, para_llm = texto, texto
+        else:
+            # La reescritura de un modelo pequeño puede desviarse (p. ej. cambiar
+            # "la caldera" por "el electrodo"), así que se busca con las dos
+            # versiones y el LLM ve el mensaje original junto a la interpretación.
+            busqueda = f"{texto} {completa}"
+            para_llm = f"{texto}\n(Interpretación según la conversación previa: {completa})"
+        candidatos = motor.retrieve(QueryBundle(ampliar_busqueda(busqueda)))
+        resultado = motor.synthesize(QueryBundle(para_llm), candidatos)
     except Exception as exc:  # p. ej. Ollama apagado o timeout
         log.exception("Error consultando el modelo")
         raise HTTPException(status_code=502, detail=f"Error consultando Ollama: {exc}") from exc
