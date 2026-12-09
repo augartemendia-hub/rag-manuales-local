@@ -1,0 +1,12 @@
+# Entorno de Python
+.venv/
+__pycache__/
+*.pyc
+
+# Manuales (PDF con copyright del fabricante) e índice derivado de ellos
+manuales/
+storage/
+
+# Sistema
+.DS_Store
+.env

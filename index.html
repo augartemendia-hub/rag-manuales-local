@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asistente del manual</title>
+<style>
+  :root {
+    --bg: #FAF9F5;
+    --text: #29261B;
+    --muted: #8A8576;
+    --border: #E5E2D9;
+    --user-bubble: #F0EEEA;
+    --accent: #D97757;
+    --accent-hover: #C4633F;
+    --surface: #FFFFFF;
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --col: 760px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Columna central ---------- */
+  .columna {
+    width: 100%;
+    max-width: var(--col);
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+
+  /* ---------- Pantalla inicial ---------- */
+  #inicio {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-bottom: 12vh;
+  }
+  .saludo {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(28px, 4.5vw, 40px);
+    text-align: center;
+    margin: 0 0 32px;
+    letter-spacing: -0.01em;
+  }
+  .saludo .estrella { color: var(--accent); margin-right: 10px; }
+  #inicio, .saludo, #sugerencias { transition: opacity .35s ease; }
+
+  /* ---------- Caja de texto ---------- */
+  #composer {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: 0 2px 6px rgba(41, 38, 27, .04), 0 8px 28px rgba(41, 38, 27, .07);
+    padding: 14px 14px 10px 18px;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    transition: box-shadow .2s ease, border-color .2s ease;
+  }
+  #composer:focus-within {
+    border-color: #D6D2C6;
+    box-shadow: 0 2px 6px rgba(41, 38, 27, .05), 0 10px 32px rgba(41, 38, 27, .10);
+  }
+  #entrada {
+    flex: 1;
+    border: 0;
+    outline: 0;
+    resize: none;
+    background: transparent;
+    font: inherit;
+    color: var(--text);
+    line-height: 1.5;
+    max-height: 200px;
+    min-height: 48px;
+    padding: 4px 0;
+  }
+  #entrada::placeholder { color: var(--muted); }
+  #enviar {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 0;
+    background: var(--accent);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background .15s ease, opacity .15s ease, transform .1s ease;
+  }
+  #enviar:hover:not(:disabled) { background: var(--accent-hover); }
+  #enviar:active:not(:disabled) { transform: scale(.95); }
+  #enviar:disabled { opacity: .4; cursor: default; }
+
+  #sugerencias {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .sugerencia {
+    font: inherit;
+    font-size: 13.5px;
+    color: #5E5A4E;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 7px 14px;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease;
+  }
+  .sugerencia:hover { background: #F2F0EA; border-color: #D9D5CA; }
+
+  /* ---------- Vista de conversación ---------- */
+  #conversacion { display: none; padding: 40px 16px 200px; }
+  body.chat #conversacion { display: block; }
+  body.chat #inicio { min-height: 0; padding: 0; }
+  body.chat .saludo, body.chat #sugerencias { display: none; }
+
+  body.chat #zona-composer {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    padding-bottom: 20px;
+    padding-top: 24px;
+    background: linear-gradient(to bottom, rgba(250, 249, 245, 0), var(--bg) 40%);
+    z-index: 10;
+  }
+  .aviso {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 8px;
+    display: none;
+  }
+  body.chat .aviso { display: block; }
+
+  .mensaje { margin: 0 0 28px; animation: aparecer .35s ease both; }
+  @keyframes aparecer { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .usuario { display: flex; justify-content: flex-end; }
+  .usuario .burbuja {
+    background: var(--user-bubble);
+    border-radius: 16px;
+    padding: 10px 16px;
+    max-width: 85%;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+
+  .asistente .cuerpo {
+    font-family: var(--serif);
+    font-size: 17px;
+    line-height: 1.7;
+    word-wrap: break-word;
+  }
+  .asistente .cuerpo p { margin: 0 0 14px; }
+  .asistente .cuerpo p:last-child { margin-bottom: 0; }
+  .asistente .cuerpo ul, .asistente .cuerpo ol { margin: 0 0 14px; padding-left: 24px; }
+  .asistente .cuerpo li { margin: 4px 0; }
+  .asistente .cuerpo strong { font-weight: 700; }
+  .asistente .cuerpo code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: .85em;
+    background: #F0EEEA;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  .asistente.error .cuerpo { color: #A2402A; font-family: var(--sans); font-size: 15px; }
+
+  .fuentes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #5E5A4E;
+    background: #F2F0EA;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px 10px;
+    max-width: 100%;
+  }
+  .pill svg { flex: none; opacity: .6; }
+  .pill .nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+  .pill .pag { color: var(--muted); }
+
+  .pensando {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 14.5px;
+    font-style: italic;
+    font-family: var(--serif);
+  }
+  .pensando .punto {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    animation: latido 1.2s ease-in-out infinite;
+  }
+  @keyframes latido { 0%, 100% { opacity: .3; transform: scale(.8); } 50% { opacity: 1; transform: scale(1); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+  <main id="conversacion" class="columna" aria-live="polite"></main>
+
+  <section id="inicio">
+    <div class="columna">
+      <h1 class="saludo"><span class="estrella">✻</span>¿En qué puedo ayudarte con el manual hoy?</h1>
+    </div>
+
+    <div id="zona-composer">
+      <div class="columna">
+        <form id="composer" autocomplete="off">
+          <textarea id="entrada" rows="1" placeholder="Pregunta lo que necesites sobre el manual…" aria-label="Pregunta"></textarea>
+          <button id="enviar" type="submit" aria-label="Enviar" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+          </button>
+        </form>
+        <div class="aviso">Las respuestas se basan solo en el manual cargado. Comprueba los datos críticos.</div>
+      </div>
+    </div>
+
+    <div class="columna">
+      <div id="sugerencias">
+        <button class="sugerencia" type="button">Códigos de error frecuentes</button>
+        <button class="sugerencia" type="button">Mantenimiento preventivo</button>
+        <button class="sugerencia" type="button">Procedimiento de arranque</button>
+      </div>
+    </div>
+  </section>
+
+<script>
+(function () {
+  "use strict";
+
+  var API_URL = "http://localhost:8000/chat";
+
+  var body = document.body;
+  var form = document.getElementById("composer");
+  var entrada = document.getElementById("entrada");
+  var enviar = document.getElementById("enviar");
+  var conversacion = document.getElementById("conversacion");
+  var zonaComposer = document.getElementById("zona-composer");
+  var ocupado = false;
+  // Mensajes anteriores: el backend los usa para entender preguntas de
+  // seguimiento ("¿y eso qué es?"). Solo se envían los últimos.
+  var historial = [];
+  var MAX_HISTORIAL = 6;
+
+  // ---------- Utilidades ----------
+  function escaparHTML(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function formatoEnLinea(s) {
+    // s ya viene escapado
+    return s
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/__([^_]+)__/g, "<strong>$1</strong>")
+      .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
+  }
+
+  // Markdown básico: párrafos, negritas, cursivas, código en línea y listas.
+  function markdown(texto) {
+    var lineas = escaparHTML(texto).split(/\r?\n/);
+    var html = [];
+    var lista = null;      // "ul" | "ol" | null
+    var parrafo = [];
+
+    function cerrarParrafo() {
+      if (parrafo.length) { html.push("<p>" + formatoEnLinea(parrafo.join("<br>")) + "</p>"); parrafo = []; }
+    }
+    function cerrarLista() {
+      if (lista) { html.push("</" + lista + ">"); lista = null; }
+    }
+
+    lineas.forEach(function (linea) {
+      var ul = linea.match(/^\s*[-*•]\s+(.*)$/);
+      var ol = linea.match(/^\s*\d+[.)]\s+(.*)$/);
+      if (ul || ol) {
+        cerrarParrafo();
+        var tipo = ul ? "ul" : "ol";
+        if (lista !== tipo) { cerrarLista(); html.push("<" + tipo + ">"); lista = tipo; }
+        html.push("<li>" + formatoEnLinea((ul || ol)[1]) + "</li>");
+      } else if (linea.trim() === "") {
+        cerrarParrafo(); cerrarLista();
+      } else {
+        cerrarLista();
+        parrafo.push(linea.replace(/^#{1,6}\s+/, ""));
+      }
+    });
+    cerrarParrafo(); cerrarLista();
+    return html.join("");
+  }
+
+  function bajarAlFinal() {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+  }
+
+  function ajustarAltura() {
+    entrada.style.height = "auto";
+    entrada.style.height = Math.min(entrada.scrollHeight, 200) + "px";
+    enviar.disabled = ocupado || entrada.value.trim() === "";
+  }
+
+  // ---------- Paso de la pantalla inicial a la conversación ----------
+  // Técnica FLIP: medimos la caja antes y después del cambio de layout
+  // y animamos la diferencia para que "baje" suavemente.
+  function pasarAModoChat() {
+    if (body.classList.contains("chat")) return;
+    var antes = zonaComposer.getBoundingClientRect().top;
+    body.classList.add("chat");
+    var despues = zonaComposer.getBoundingClientRect().top;
+    var delta = antes - despues;
+    zonaComposer.animate(
+      [{ transform: "translateY(" + delta + "px)" }, { transform: "translateY(0)" }],
+      { duration: 520, easing: "cubic-bezier(.22,.8,.26,1)" }
+    );
+  }
+
+  // ---------- Pintado de mensajes ----------
+  function pintarUsuario(texto) {
+    var div = document.createElement("div");
+    div.className = "mensaje usuario";
+    var b = document.createElement("div");
+    b.className = "burbuja";
+    b.textContent = texto;
+    div.appendChild(b);
+    conversacion.appendChild(div);
+  }
+
+  function pintarPensando() {
+    var div = document.createElement("div");
+    div.className = "mensaje asistente";
+    div.innerHTML = '<div class="pensando"><span class="punto"></span>Consultando el manual…</div>';
+    conversacion.appendChild(div);
+    return div;
+  }
+
+  var iconoDoc = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>';
+
+  function pintarRespuesta(contenedor, texto, fuentes) {
+    // El backend añade al final una línea "Fuentes: ..." que aquí ya se
+    // muestra como pills, así que la quitamos del cuerpo para no duplicarla.
+    var limpio = texto.replace(/\n*\s*Fuentes:[^\n]*\s*$/, "").trim();
+    var html = '<div class="cuerpo">' + markdown(limpio || texto) + "</div>";
+    if (fuentes && fuentes.length) {
+      html += '<div class="fuentes">' + fuentes.map(function (f) {
+        var archivo = escaparHTML(String(f.archivo || "documento"));
+        return '<span class="pill" title="' + archivo + ", página " + escaparHTML(String(f.pagina)) + '">' +
+               iconoDoc + '<span class="nombre">' + archivo + '</span>' +
+               '<span class="pag">· pág. ' + escaparHTML(String(f.pagina)) + "</span></span>";
+      }).join("") + "</div>";
+    }
+    contenedor.innerHTML = html;
+  }
+
+  function pintarError(contenedor, msg) {
+    contenedor.classList.add("error");
+    contenedor.innerHTML = '<div class="cuerpo">' + escaparHTML(msg) + "</div>";
+  }
+
+  // ---------- Envío ----------
+  function preguntar(texto) {
+    texto = texto.trim();
+    if (!texto || ocupado) return;
+
+    pasarAModoChat();
+    pintarUsuario(texto);
+    entrada.value = "";
+    ocupado = true;
+    ajustarAltura();
+    var burbuja = pintarPensando();
+    bajarAlFinal();
+
+    fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pregunta: texto, historial: historial.slice(-MAX_HISTORIAL) })
+    })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (datos) {
+          if (!r.ok) throw new Error(datos.detail || ("Error " + r.status + " del servidor."));
+          return datos;
+        });
+      })
+      .then(function (datos) {
+        var respuesta = datos.respuesta || "";
+        pintarRespuesta(burbuja, respuesta, datos.fuentes || []);
+        historial.push({ rol: "usuario", texto: texto });
+        historial.push({ rol: "asistente", texto: respuesta.replace(/\n*\s*Fuentes:[^\n]*\s*$/, "").trim() });
+      })
+      .catch(function (err) {
+        var msg = err instanceof TypeError
+          ? "No puedo conectar con el backend en localhost:8000. ¿Está arrancado backend.py?"
+          : err.message;
+        pintarError(burbuja, msg);
+      })
+      .finally(function () {
+        ocupado = false;
+        ajustarAltura();
+        entrada.focus();
+        bajarAlFinal();
+      });
+  }
+
+  form.addEventListener("submit", function (e) { e.preventDefault(); preguntar(entrada.value); });
+  entrada.addEventListener("input", ajustarAltura);
+  entrada.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); preguntar(entrada.value); }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".sugerencia"), function (b) {
+    b.addEventListener("click", function () { preguntar(b.textContent); });
+  });
+
+  ajustarAltura();
+  entrada.focus();
+})();
+</script>
+</body>
+</html>

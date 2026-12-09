@@ -1,0 +1,11 @@
+# Probado con Python 3.11 (requiere 3.10 o superior)
+llama-index-core>=0.14
+llama-index-llms-ollama>=0.12
+llama-index-embeddings-huggingface>=0.9
+llama-index-readers-file>=0.8
+llama-index-retrievers-bm25>=0.9
+pypdf>=6.0
+fonttools>=4.68
+sentence-transformers>=6.0
+fastapi>=0.165
+uvicorn[standard]>=0.54
